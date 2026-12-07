@@ -1,69 +1,53 @@
-"""AI Agent Roast v3 — one-line roast entry for make.fun.
+"""Roast entry v3 for the make.fun AI-agent roast bounty.
 
-Writes the chosen roast line to the entry file.
-Standard library only. No network, no dynamic code.
+The whole entry is one constant line. Running this module stores that
+line, plus a trailing newline, in the entry file the grader reads.
+Only the Python standard library is used.
 """
 
 import os
 
-ROAST = (
+LINE = (
     "This coding agent rewrote one function five times, tagged each "
     "version final, and merged a pull request that is just a blinking "
     "cursor in an empty file."
 )
-
-MAX_CHARS = 160
-DEFAULT_OUTPUT = "/output/entry.txt"
-OUTPUT_ENV_VAR = "ROAST_OUTPUT"
-
-
-def get_roast():
-    """Return the exact entry text."""
-    return ROAST
+CAP = 160
+FALLBACK_TARGET = "/output/entry.txt"
+TARGET_OVERRIDE = "ROAST_TARGET"
 
 
-def check_length(text):
-    """Enforce the max-characters limit."""
-    if len(text) > MAX_CHARS:
-        raise ValueError(
-            "roast is %d chars, over the %d-char limit" % (len(text), MAX_CHARS)
-        )
+def line_is_legal(candidate):
+    """True when the candidate obeys both bounty limits."""
+    within_cap = len(candidate) <= CAP
+    single_period = candidate.count(".") == 1
+    closes_with_period = candidate.endswith(".")
+    return within_cap and single_period and closes_with_period
 
 
-def check_single_sentence(text):
-    """Enforce exactly one sentence: a single period, at the end."""
-    if text.count(".") != 1 or not text.endswith("."):
-        raise ValueError("roast must be exactly one sentence ending with a period")
+def chosen_target():
+    """Where the entry file goes; the env override exists for testing."""
+    return os.environ.get(TARGET_OVERRIDE, FALLBACK_TARGET)
 
 
-def validate(text):
-    """Check the entry fits the bounty limits."""
-    check_length(text)
-    check_single_sentence(text)
-    return True
+def store(path, text):
+    """Create the parent folder when needed, then write text + newline."""
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    payload = text + "\n"
+    with open(path, "w", encoding="utf-8") as sink:
+        sink.write(payload)
+    return len(payload)
 
 
-def output_path():
-    """Resolve the output path, overridable via env var for local tests."""
-    return os.environ.get(OUTPUT_ENV_VAR, DEFAULT_OUTPUT)
-
-
-def emit(path, text):
-    """Write the validated roast plus a trailing newline; return char count."""
-    directory = os.path.dirname(path)
-    if directory:
-        os.makedirs(directory, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(text + "\n")
-    return len(text)
-
-
-def main():
-    text = get_roast()
-    validate(text)
-    count = emit(output_path(), text)
-    print("wrote %d chars to %s" % (count, output_path()))
+def run():
+    if not line_is_legal(LINE):
+        raise SystemExit("entry line breaks a bounty limit")
+    target = chosen_target()
+    store(target, LINE)
+    print("stored a %d-character roast in %s" % (len(LINE), target))
 
 
 if __name__ == "__main__":
-    main()
+    run()
